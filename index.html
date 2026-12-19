@@ -1,0 +1,742 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cy4CEA prototype build simulator</title>
+<meta name="claude:search" content="An interactive, step-by-step 3D simulation of building the first prototype pair of hydroponic NFT cassettes for a grow lab. Step forward and back to see the rack, tanks, pumps, pipes, sensors, lights, blinds, camera rail and plants appear, with each step's tasks, checks, components and specs. Styled like a university research lab website in red and gold on white.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700;800&display=swap">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#121212);--alt:light-dark(#f5f5f4,#1b1b1a);--ink:light-dark(#1e1e1e,#ececea);--ink2:light-dark(#4a4a4a,#c4c4c0);--ink3:light-dark(#5f5f5f,#a3a39f);
+--line:light-dark(#e2e2e0,#33332f);--card:light-dark(#ffffff,#1f1f1d);
+--cardinal:light-dark(#c8102e,#ff5a6e);--cardinal-deep:light-dark(#7c2529,#ff8f9c);--gold:#f1be48;--gold-bg:light-dark(#fdf1d3,#3a2f12);--gold-ink:light-dark(#6b4c00,#f6d27a);
+--good:light-dark(#226a40,#6fd39b);--good-bg:light-dark(#dcefe3,#16332a);--warn-bg:light-dark(#f6ead0,#33290f);--warn:light-dark(#8a5a00,#f0c22a);
+--scene:light-dark(#f5f5f4,#1b1b1a);--bad:light-dark(#b0302a,#f08a80);--bad-bg:light-dark(#f8dedb,#3a1e1c);
+--font:"Schibsted Grotesk",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--font);overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2,h3,p{margin:0}h1,h2,h3{line-height:1.1;font-weight:700;letter-spacing:-.015em}
+a{color:var(--cardinal)}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.scroll{overflow-x:auto}
+.wrap{max-width:1280px;margin:0 auto;padding:0 clamp(16px,3vw,40px)}
+.banner{background:var(--gold);color:#1e1e1e;text-align:center;font-size:14px;font-weight:600;padding:6px 16px}
+.nav{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:12px clamp(16px,3vw,40px);border-bottom:1px solid var(--line);background:var(--bg)}
+.brand{display:flex;align-items:center;gap:8px;font-weight:800;font-size:22px;letter-spacing:-.02em;color:var(--ink);text-decoration:none}
+.brand b{color:var(--cardinal)}
+.nav nav{margin-left:auto;display:flex;gap:20px;flex-wrap:wrap;font-size:15px}
+.nav nav a{color:var(--ink);text-decoration:none;font-weight:500}.nav nav a:hover{color:var(--cardinal)}
+.hero{padding:28px 0 18px;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:24px;align-items:end}
+@media(max-width:860px){.hero{grid-template-columns:1fr}}
+.hero h1{font-size:clamp(30px,4.4vw,48px);line-height:1.05;max-width:20ch}
+.hero p{color:var(--ink2);max-width:62ch;margin-top:10px;font-size:17px}
+.figs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+@media(max-width:520px){.figs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.figs div{border-top:3px solid var(--cardinal);padding-top:6px}
+.figs strong{display:block;font-size:24px;line-height:1.1}
+.figs span{font-size:13px;color:var(--ink3)}
+.sim{background:var(--alt);border-block:1px solid var(--line);padding:18px 0 22px}
+.simgrid{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:18px;align-items:start}
+@media(max-width:980px){.simgrid{grid-template-columns:1fr}}
+.viewer{position:relative;background:var(--scene);border:1px solid var(--line);border-radius:4px;height:clamp(380px,64vh,700px);overflow:hidden}
+@media(min-width:981px){.viewer{position:sticky;top:12px}}
+#stage{position:absolute;inset:0}
+#stage canvas{display:block;width:100%;height:100%;touch-action:none}
+#labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.lb{position:absolute;left:0;top:0;transform:translate(-50%,-100%);background:var(--card);color:var(--ink);border:1px solid var(--line);border-left:3px solid var(--gold);padding:2px 7px;font-size:12.5px;font-weight:600;white-space:nowrap;border-radius:2px;box-shadow:0 1px 3px #0002}
+.lb.g{border-left-color:var(--ink3);font-weight:500;color:var(--ink2)}
+.vtop{position:absolute;left:10px;top:10px;right:10px;display:flex;gap:6px;flex-wrap:wrap;pointer-events:none}
+.vtop>*{pointer-events:auto}
+.chip{font:600 13px var(--font);background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:3px;padding:6px 10px;min-height:34px;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.key{position:absolute;left:10px;bottom:10px;display:flex;gap:12px;flex-wrap:wrap;font-size:12.5px;background:color-mix(in srgb,var(--card) 88%,transparent);padding:5px 9px;border-radius:3px;border:1px solid var(--line)}
+.key i{display:inline-block;width:12px;height:12px;border-radius:2px;vertical-align:-2px;margin-right:5px}
+#vmsg{position:absolute;inset:0;display:grid;place-items:center;color:var(--ink3);font-size:15px;text-align:center;padding:20px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:4px;padding:16px 18px 18px;display:grid;gap:14px}
+.stepnav{display:flex;align-items:center;gap:8px}
+.btn{font:700 15px var(--font);border:0;border-radius:4px;padding:11px 16px;min-height:44px;cursor:pointer}
+.btn.p{background:var(--cardinal);color:#fff}.btn.p:hover{background:var(--cardinal-deep)}
+.btn.q{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink)}
+.btn:disabled{opacity:.4;cursor:default}
+.stepnav .count{margin-left:auto;font-size:14px;color:var(--ink3);text-align:right}
+input[type=range]{width:100%;accent-color:var(--cardinal);height:28px}
+.meta{display:flex;flex-wrap:wrap;gap:6px}
+.tag{display:inline-block;font-size:12.5px;font-weight:600;padding:2px 8px;border-radius:2px;background:var(--alt);color:var(--ink2)}
+.tag.ph{background:var(--cardinal);color:#fff}
+.tag.wk{background:var(--gold-bg);color:var(--gold-ink)}
+#stitle{font-size:clamp(24px,2.6vw,32px)}
+#ssee{color:var(--ink2)}
+.panel h3{font-size:15px;text-transform:none;color:var(--ink);margin-bottom:6px}
+.panel ol,.panel ul{margin:0;padding-left:20px;display:grid;gap:5px}
+.check{background:var(--good-bg);border-left:4px solid var(--good);padding:9px 12px;border-radius:2px}
+.check b{color:var(--good)}
+.approx{background:var(--warn-bg);border-left:4px solid var(--gold);padding:9px 12px;border-radius:2px;font-size:14.5px}
+.approx ul{padding-left:18px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:6px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12.5px;color:var(--ink3);font-weight:600;border-bottom:2px solid var(--ink)}
+td.r,th.r{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+td.id{font-weight:700;white-space:nowrap}
+.st{font-size:11.5px;font-weight:600;padding:1px 6px;border-radius:2px;white-space:nowrap}
+.st{display:inline-block;margin:1px 0}.st.q{background:var(--good-bg);color:var(--good)}.st.p{background:var(--bad-bg);color:var(--bad)}.st.n{background:var(--alt);color:var(--ink2)}
+td small{display:block;color:var(--ink3);font-size:12.5px}
+details{border-top:1px solid var(--line);padding-top:10px}summary{cursor:pointer;font-weight:700;min-height:32px}summary span{font-weight:500;color:var(--ink3)}
+.tot{font-size:14.5px;color:var(--ink2)}.tot b{color:var(--ink)}.g{color:var(--good);font-weight:700}.rd{color:var(--bad);font-weight:700}
+tfoot td{font-weight:700;border-top:2px solid var(--ink);border-bottom:0}
+.money{display:grid;gap:4px;font-size:14px}
+.bar{height:10px;background:var(--alt);border-radius:5px;overflow:hidden;border:1px solid var(--line)}
+.bar i{display:block;height:100%;background:var(--cardinal);transition:width .4s}
+.next{border:1px dashed var(--ink3);border-radius:4px;padding:10px 12px;display:grid;gap:4px}
+.next small{color:var(--ink3);font-weight:600}
+.rail{display:flex;gap:6px;overflow-x:auto;padding:10px 0 2px;scroll-snap-type:x proximity}
+.rail button{flex:none;scroll-snap-align:start;font:600 13px var(--font);border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:3px;padding:6px 9px;min-height:40px;cursor:pointer;max-width:190px;text-align:left;line-height:1.2}
+.rail button span{display:block;font-size:11px;color:var(--ink3);font-weight:500}
+.rail button.done{border-color:var(--ink3)}
+.rail button[aria-current=true]{background:var(--gold);border-color:var(--gold);color:#1e1e1e}
+.rail button[aria-current=true] span{color:#3a3a3a}
+section.sec{padding:34px 0;border-bottom:1px solid var(--line)}
+section.sec>.wrap>h2{font-size:clamp(24px,3vw,34px);margin-bottom:6px}
+section.sec>.wrap>p.lead{color:var(--ink2);max-width:70ch;margin-bottom:18px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:22px}
+.spec h3{font-size:18px;margin-bottom:6px;padding-bottom:4px;border-bottom:3px solid var(--cardinal)}
+.spec dl{margin:0;display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr);gap:0}
+.spec dt,.spec dd{margin:0;padding:6px 0;border-bottom:1px solid var(--line);font-size:14.5px}
+.spec dt{color:var(--ink3);padding-right:10px}
+.ax{display:inline-block;font-weight:700;color:var(--gold-ink);background:var(--gold-bg);border-radius:2px;padding:0 4px;margin-right:3px;font-size:12px}
+.alist{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:0 28px;padding:0;margin:0;list-style:none}
+.alist li{padding:9px 0;border-bottom:1px solid var(--line);font-size:15px}
+.alist b{display:block}
+footer{padding:26px 0 40px;color:var(--ink3);font-size:14px}
+@media(max-width:600px){table{font-size:13px}.ptab thead{display:none}.ptab tr{display:grid;grid-template-columns:auto 1fr auto;gap:0 8px;padding:6px 0;border-bottom:1px solid var(--line)}.ptab td{border:0;padding:1px 0}.ptab td.mk{grid-column:2/4;color:var(--ink3)}.ptab td.qx{grid-column:2}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="banner">Simulation of the 18 Dec 2026 proposal. Nothing is ordered yet. <span class="ax" style="background:#fff8">≈</span> marks an approximation.</div>
+<header class="nav">
+  <a class="brand" href="https://home.cy4cea.ai/"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><path d="M4 22C4 11 11 4 23 3c0 12-7 19-17 19z" fill="#3f7d2e"/><path d="M6 20C10 14 14 10 19 7" stroke="#fff" stroke-width="1.6" fill="none"/></svg><span>Cy4<b>CEA</b></span></a>
+  <nav aria-label="Page sections"><a href="#sim">Simulator</a><a href="#specs">Specs</a><a href="#approx">Approximations</a><a href="https://home.cy4cea.ai/design.html">Lab model</a></nav>
+</header>
+
+<main>
+<div class="wrap hero">
+  <div>
+    <h1>Prototype build, step by step</h1>
+    <p>Two NFT cassettes at tier 3 of bay A1. Press Next to watch the build and see what to do at each step.</p>
+  </div>
+  <div class="figs">
+    <div><strong>2</strong><span>cassettes at tier 3</span></div>
+    <div><strong>32</strong><span>plants at 8 in spacing</span></div>
+    <div><strong>21</strong><span>steps, measure to first crop</span></div>
+    <div><strong>7 wks</strong><span>to the first crop</span></div>
+  </div>
+</div>
+
+<div class="sim" id="sim">
+<div class="wrap">
+ <div class="simgrid">
+  <div>
+   <div class="viewer" id="viewer">
+     <div id="stage" aria-label="3D model of bay A1 at the current step. Drag to turn, scroll or pinch to zoom." role="img"></div>
+     <div id="labels"></div>
+     <div id="vmsg">Loading the 3D model…</div>
+     <div class="vtop">
+       <button class="chip" id="vFocus" type="button">Focus this step</button>
+       <button class="chip" id="vAll" type="button">Whole bay</button>
+       <button class="chip" id="vLab" type="button" aria-pressed="true">Labels</button>
+     </div>
+     <div class="key"><span><i style="background:#f1be48"></i>Added in this step</span><span><i style="background:#9aa5ab"></i>Built earlier</span><span><i style="border:1.5px dashed #8a8a86"></i>Later stages</span></div>
+   </div>
+   <div class="rail" id="rail" aria-label="All steps"></div>
+  </div>
+
+  <article class="panel" aria-live="polite">
+    <div class="stepnav">
+      <button class="btn q" id="prev" type="button">← Back</button>
+      <button class="btn p" id="next" type="button">Next step →</button>
+      <div class="count" id="count"></div>
+    </div>
+    <div class="meta" id="smeta"></div>
+    <h2 id="stitle"></h2>
+    <p id="ssee"></p>
+    <div><h3>Do this</h3><ol id="sdo"></ol></div>
+    <div class="check" id="scheck"></div>
+    <details id="sparts"></details>
+    <details id="sapprox"></details>
+    <div class="next" id="snext"></div>
+  </article>
+ </div>
+</div>
+</div>
+
+<section class="sec" id="specs"><div class="wrap">
+ <h2>Every spec the simulation uses</h2>
+ <p class="lead">From the Assembly Guide, Build Spec and Lab Setup Workplan (rev S.3), the 18 Dec order list and prototype approval, the Phase 1 tracker and the sensing references.</p>
+ <div class="cols" id="speccols"></div>
+</div></section>
+
+<section class="sec" id="approx"><div class="wrap">
+ <h2>What is approximated, and why</h2>
+ <p class="lead">The room isn't measured yet, so where the documents give no number the simulation picks one and lists it here.</p>
+ <ul class="alist" id="alist"></ul>
+</div></section>
+
+</main>
+<footer><div class="wrap">Sources (local files): Cy4CEA Assembly Guide, Build Spec and Lab Setup Workplan (rev S.3); Order List and Prototype Approval of 18 Dec 2026; CY4CEA Phase 1 Sensing and Controls tracker; SensingandControl and Prototype sensors guide. Look follows the Cy4CEA lab model page. Drag the model to turn it; use ← and → to change steps.</div></footer>
+
+<script>
+const PARTS={"A01": ["Reservoir tank, 15 gal", "Tamco 6308", 2],
+"A02": ["Tank cover", "Tamco 6358", 2],
+"A03": ["Circulation pump, 24 V DC", "Xylem / Laing D5 Strong (D5-38/810N family)", 2],
+"A04": ["Pump speed trim", "generic", 2],
+"A05": ["Bulkhead fitting, 3/4 in", "Banjo TF075", 2],
+"A06": ["Suction and discharge kit", "generic", 2],
+"A07": ["Riser and return pipework", "generic", 2],
+"A08": ["Feed nozzle header, seven outlets", "generic", 2],
+"A09b": ["Drip pan under tier 2 and tier 3 cassettes", "local fabrication", 2],
+"A10": ["Flow sensor, 1/2 in", "DIGITEN FL-408F", 2],
+"A11": ["Fill solenoid valve, 1/2 in, 24 V DC", "ElectricSolenoidValves PSL-15 24 VDC", 2],
+"A12": ["Float valve, 1/2 in", "Kerick MA052", 2],
+"A13": ["Pump-out valve, 3/4 in, motorised", "U.S. Solid 3/4 in 2-wire auto return", 2],
+"A14": ["Level switch", "Madison M8000", 4],
+"A15": ["pH kit", "Atlas Scientific KIT-101P", 2],
+"A16": ["Conductivity kit, K 1.0", "Atlas Scientific EC-KIT-1.0", 2],
+"A18": ["Dosing pump", "Atlas Scientific EZO-PMP", 8],
+"A19": ["Dosing tube and fittings", "generic", 2],
+"B01": ["LED grow bar, 4 ft, white", "GE Current Arize Lynk2 GEHL48HBRI3", 11],
+"B02": ["Leader cable with dimming, 10 ft", "GE Current GECA30A18-CC10B", 1],
+"B03": ["Jumper cable with dimming, 2 ft", "GE Current GECA30A18-CF02B", 10],
+"B05": ["Light frame, fixed", "generic", 1],
+"B14b": ["Blackout blind kit", "Phifer SheerWeave 7500 blackout cloth", 2],
+"B15": ["Fixed blackout panels and seals", "generic", 1],
+"B16": ["Light-trap vent", "generic darkroom louvre class", 2],
+"B17": ["Blind closed switch", "generic", 2],
+"B06": ["Bay fan, 120 mm, 24 V", "Noctua NF-F12 industrialPPC-24V-3000 SP IP67 PWM", 2],
+"B07": ["Fan guards and frame bracket", "generic", 2],
+"B11": ["Cassette seated switch", "generic", 2],
+"C01": ["PLC CPU", "AutomationDirect C2-01CPU", 1],
+"C02": ["Option module, 8 fast inputs and 6 outputs", "AutomationDirect C2-14D2", 1],
+"C03": ["Input module, 16 x 24 V DC", "AutomationDirect C0-16ND3", 2],
+"C04": ["Relay output module, 8 point", "AutomationDirect C0-08TR", 3],
+"C05": ["Analogue output module, 4 x 0-10 V", "AutomationDirect C0-04DA-2", 1],
+"C06": ["Interposing relay and socket, 24 V coil, 10 A", "AutomationDirect 781 series", 4],
+"C07": ["Bay computer", "Raspberry Pi Pi 4 Model B 4GB", 1],
+"C09": ["SD card, industrial, and DIN mount", "generic", 1],
+"C10": ["I2C multiplexer", "Adafruit TCA9548A (2717)", 1],
+"C11": ["Main bay panel enclosure, 20 x 16 x 8 in", "Integra 20 x 16 x 8 class, part not chosen", 1],
+"C12": ["Back panel, DIN rail, terminals, fuses, wire", "generic back panel to suit 20 x 16", 1],
+"C13": ["Field connectors, M12 five-pin", "Murrelektronik 7000-12761-0000000 / 7000-12961-0000000", 16],
+"C15": ["Bay stock jugs and tray", "generic", 1],
+"C16": ["Leak sensor, 24 V", "GRI 2624", 1],
+"D01": ["24 V supply, 20 A, DIN rail", "Mean Well DRS-480-24", 1],
+"D19": ["Network cable and outdoor-rated patch leads", "generic", 1],
+"E01": ["Cassette", "local fabrication", 2],
+"E01b": ["Rotary latch, small, stainless", "Southco R4-10-10-101-20", 2],
+"E01d": ["Striker for the rotary latch", "Southco R4-90-101-20", 2],
+"E01c": ["Hard stop at each slot", "generic", 2],
+"E02": ["NFT channels and lids, reused", "reuse", 1],
+"E03": ["Rack rework", "80/20", 1],
+"E04": ["Levelling feet", "80/20 2200 (1/2-13), check thread on site", 24],
+"F03": ["Rolling stairs, 4 step", "Cotterman 1004R2630A3E10B3C2P6", 1],
+"F05": ["PAR meter", "Apogee HQ-500 (MQ-500 discontinued)", 1],
+"F09": ["Calibration solutions, storage solution, spare probes", "Atlas Scientific ASPH4P-25, ASPH7P-25, ASPH10P-25, ASEC-K1.0, ENV-40-pH", 1],
+"I04": ["Hand tools and consumables", "", 1],
+"S03": ["BNC extension lead, 10 ft", "generic RG-58 BNC", 4],
+"S04": ["Solution temperature, PT-1000 with EZO-RTD", "Atlas Scientific PT-1000 + EZO-RTD", 2],
+"S05": ["DIN carrier plate for the Atlas boards", "CamdenBoss / Vector CIME/M/BE4500SS + CIME/M/SEF2250S + E160-3U-00", 2],
+"S09": ["DIN clip plate for a dosing pump", "generic DIN mounting clip plate", 8],
+"S10": ["Hand-off-auto module, DIN", "Finder 19.21.0.024.0000", 2],
+"S11": ["PAR light sensor, RS485 Modbus", "DFRobot SEN0641", 1],
+"S12": ["Air temperature and humidity transmitter, RS485 Modbus", "L-com SRTH100-2001-6301", 1],
+"S15": ["Camera, 12 MP USB, wide angle, on the rail carriage", "Arducam 12 MP USB class, part not chosen", 1],
+"S16": ["Modbus tee and drop lead, M12", "Phoenix Contact 1541186 + 1669363", 1],
+"S17": ["Light relay and outlet, DIN", "Finder / Phoenix Contact 22.32.0.024.4320 + 0804152", 1],
+"S21": ["Modbus RTU to Ethernet gateway, DIN", "Moxa MGate MB3170 class", 1],
+"S23": ["CO2 transmitter, NDIR, RS485 Modbus", "Seeed Studio 101991028", 1],
+"S24": ["RS485 trunk, shielded pair, terminators, surge protector", "Alpha Wire / Phoenix Contact / Yageo 6453 BK005 + 2920612 + 1507816 + CFR-25JB-52-120R", 1],
+"S25": ["Dosing power interlock relay, DIN", "AutomationDirect 781 series", 1],
+"S28": ["Ethernet switch, 8 port, unmanaged, DIN", "Phoenix Contact 1085256", 1],
+"S29": ["Probe box, 16 x 20 x 8 in, with DIN rails", "Hammond / Phoenix Contact EN4SD20168GY + EP2016 + 1207650", 1],
+"S30": ["Dosing box, 20 x 16 x 8 in, with DIN rails", "Hammond / Phoenix Contact EN4SD16208GY + EP1620 + 1207650", 1],
+"S31": ["Mains box, 12 x 10 x 6 in, with DIN rail", "Hammond / Phoenix Contact EJ12106AL + 1207650", 1],
+"S50": ["Blind cord and clutch kit", "Rollease Acmeda R16 clutch class", 2],
+"S52": ["Differential I2C extender pair, DIN", "SparkFun / Hammond / Eaton COM-16988 + 1427DIN75M + N201-006-BL + 17912", 1],
+"S41": ["Lab control computer, DIN industrial PC", "OnLogic Karbon 410 class, 16 GB RAM, 2 TB SSD, two Ethernet, DIN clip", 1],
+"S42": ["Core Ethernet switch, 16 port managed, DIN", "Moxa EDS-G516E / managed class", 1],
+"S43": ["Control cabinet, 16 x 16 x 8 in, with DIN rails", "Hammond / Phoenix Contact EN4SD16168GY + EP1616 + 1207650", 1],
+"S44": ["Software", "open source", 1],
+"S53": ["DIN 5 V supply for the bay computer", "FORTEC (MEAN WELL class) DDR-30G-5", 1],
+"S54": ["Pump dose-permit relay, slim, with coil diode", "Phoenix Contact PLC-RSC-24DC/21 class", 8],
+"P01": ["DC output module, 16 point sinking", "AutomationDirect C0-16TD1", 1],
+"P02": ["Dosing permit cable, 25 core, with terminals", "generic 25-core control cable", 1],
+"S55": ["Floor flood sensor", "GRI 2624", 1],
+"S57": ["DIN holder for the pump trim board", "Phoenix Contact 2970015 + 2970442 + 2970031", 2],
+"F10": ["Tier 3 transfer cart", "generic + local fabrication", 1],
+"F11": ["Pump-out set for tank cleaning", "generic", 1],
+"A20": ["Probe plate with cord grips", "generic PG11 cord grip class", 2],
+"A21": ["Tank bottom drain", "generic", 2],
+"A22": ["Drain hose with camlock, per bay", "generic", 1],
+"A23": ["Rack-bottom collection pan, per bay", "local fabrication FRP or aluminium", 1],
+"B20": ["Camera rail, per rack tier", "OpenBuilds class V-slot 2040 kit", 1],
+"B21": ["Rail drive, integrated stepper, RS485 Modbus", "integrated stepper, part not chosen", 1],
+"B22": ["Carriage sensors: PAR and T/RH", "DFRobot / L-com SEN0641 + SRTH100-2001-6301", 1],
+"B23": ["Active USB cable, 25 ft", "generic", 1],
+"E05": ["Narrow channel set for 4 in spacing", "generic 3 in NFT channel class", 2],
+"C20": ["Bay emergency stop station", "Schneider XALK178E", 1],
+"E06": ["Spare lid set, 4 in holes, for the reused channels", "generic", 2],
+"Q02": ["Cassette pull-request button", "Schneider Harmony XB5 class", 2],
+"Q03": ["Bay computer power lead", "generic USB-C pigtail class", 1]};
+const STEPS=[
+{t:"Measure, ask and mock up",ph:"Workplan phase 0 and 5.2",wk:"Week 1",cam:"all",
+ see:"The rack as it stands today: six wire layers on casters. Tape lines mark what to measure, and cardboard boxes stand in for the tanks.",
+ do:["Take the twelve site measurements, each photographed with the tape in the picture: post gap in every bay, rail heights, frame profile and caster thread, ceiling height, channel size, tap pressure, trough drain, panel schedule, LED tube wattage, post and beam weight, rack position, aisle widths.","Send Facilities the questions: backflow preventer, drains, nine 20 A circuits plus a 240 V outlet, about 9.9 kW of heat and 200 pints a day of moisture, slab anchors, network.","Ask the plant leads: RO or tap water, light level, stock strength, EC and pH per crop.","Mock up the three unproven fits in cardboard: three tanks between the posts, six pumps in a 10 in gap, and probe leads reaching the panel.","Start a logbook. Order wave 1, the first-pair kit, only after the approval is signed."],
+ check:"All twelve measurements are written down and photographed, and every question has a named person and a date sent.",
+ parts:[],
+ ax:["The post gap is drawn at 41 in, the design model's figure. Three tanks with covers need about 38 in clear.","Today's layer heights and casters are drawn from photos, not measured."]},
+{t:"Level the rack",ph:"Assembly step 1 · Workplan 5.1",wk:"Weeks 2–3",cam:"all",
+ see:"The six wire layers come out. Levelling feet replace the casters, and slide supports go in for three tiers.",
+ do:["Swap the casters for levelling feet, one post at a time.","Level the frame along and across with a 4 ft level.","Fit the slide supports for tiers 1, 2 and 3 at 2 ft 2 in, 4 ft 8 in and 7 ft 2 in.","Set every slide support level. The channel slope is built into the cassette, not the rack.","Bring in the rolling stairs for work at tier 3."],
+ check:"Pull 50 lb sideways at 7 ft with a luggage scale. No foot moves.",
+ parts:["E03","E04","F03"],
+ ax:["Slide strips are drawn 34 in apart, to match the cassette runner centres."]},
+{t:"Lay the bay pan",ph:"Assembly step 2 · Workplan 7.2",wk:"Week 4",cam:"low",
+ see:"A lipped pan covers the whole bay floor, with a leak sensor at its low point and a hose to the floor drain.",
+ do:["Lay the pan on the bottom rails under the whole bay footprint. The tanks will stand in it.","Set it to fall to its 1 in drain. Run the drain hose to the floor drain.","Fix the leak sensor at the low point of the pan."],
+ check:"Pour 1 L in the pan. It reaches the drain, stays inside the 2 in lip, and the sensor trips.",
+ parts:["A23","C16"],
+ ax:["The floor drain is drawn in the middle aisle, north of rack A. Its real spot is on the room plan."]},
+{t:"Tanks and covers",ph:"Assembly step 3 · Workplan 7.3",wk:"Week 4",cam:"low",
+ see:"Two 15 gal tanks, one per cassette: A1-T3-S flush with the south face and A1-T3-N set 10 in back, leaving a 10 in gap for the pumps. Dashed outlines show the four tanks of stage 2.",
+ do:["Drill each cover on the bench first, from the cover plan.","Fit the suction bulkhead in the inner end wall, 1½ in above the floor.","Fit the ¾ in bottom drain at the low corner: bulkhead, ball valve, camlock with its dust cap.","Wrap each tank in black-and-white film, white side out.","Label each tank with its cassette: A1-T3-S and A1-T3-N."],
+ check:"The tanks fit between the posts with covers on, a 10 in gap runs between the two rows, and each bottom valve shuts with no drip.",
+ parts:["A01","A02","A05","A21"],
+ ax:["Which of the three slots the two prototype tanks use is not set. They are drawn in the east slot of each row."]},
+{t:"Pump trains and drain valves",ph:"Assembly step 4 · Workplan 7.4",wk:"Week 4",cam:"gap",
+ see:"A Laing D5 pump in the 10 in gap for each tank, below the water line, with its tee pointing up and the motorised pump-out valve on the side branch.",
+ do:["Build each train on the bench: bulkhead, ball valve, union, 50-mesh strainer, pump, union, tee, ball valve.","Mount the pump below the water line so it is always flooded.","Point the tee up for the riser. Put the pump-out valve on the side branch.","Leave the speed trim leads long; the module goes in the panel in step 12."],
+ check:"Fill the tank to 4 in. No drip at the bulkhead or the unions with the ball valve open.",
+ parts:["A03","A04","A06","A13"],
+ ax:["The pump-out valves stay shut until a PLC drain mode is written. The hand bottom drain empties a tank."]},
+{t:"Risers and flow sensors",ph:"Assembly step 5 · Workplan 7.5",wk:"Week 4",cam:"spine",
+ see:"Two ½ in PVC risers climb the spine, one per cassette, about 6.6 ft up to tier 3. Each has a flow sensor in its vertical run below the tier.",
+ do:["Run ½ in PVC from each tee up the spine to its own cassette. No tees between loops.","Fit the flow sensor in the vertical run, arrow up, below the tier.","Clip each riser to the frame every 3 ft and tag it with its loop name."],
+ check:"Each riser can be traced by hand from one pump to one cassette.",
+ parts:["A07","A10"],
+ ax:["Pipe routes are drawn as clean straight runs. The pump must lift about 11 ft of head at 4 L/min; the D5 gives about 14 L/min at 13 ft."]},
+{t:"Nozzle headers",ph:"Assembly step 6 · Workplan 7.6",wk:"Week 4",cam:"t3",
+ see:"A header over the high end of each cassette slot with seven outlets every 4 in. In 8 in mode outlets 1, 3, 5 and 7 are open (blue) and the rest capped (black).",
+ do:["Fix the header bracket to the frame above the high end of the channels.","Outlets sit at 3.3, 7.3, 11.3, 15.3, 19.3, 23.3 and 27.3 in from the aisle edge.","Open outlets 1, 3, 5, 7 for 8 in mode; 4 in mode opens all seven.","Set each open tip ½ in above the channel lid, inside the collar."],
+ check:"Run the pump and catch each open outlet in a cup for 30 s. They agree within 15 percent, and no flow comes from a cap.",
+ parts:["A08"],
+ ax:["The high end of the channels is drawn on the east side of the slot. Which end is high is a site measurement."]},
+{t:"Return trough and downpipes",ph:"Assembly step 7 · Workplan 7.7",wk:"Week 4",cam:"spine",
+ see:"A short trough in the spine under the low end of each cassette, and a 1½ in downpipe from it to that cassette's own tank, with a mesh sock on the outlet.",
+ do:["Fit one short trough per cassette in the spine, under the low end of its channels.","Run a 1½ in downpipe from each trough to its own tank cover.","Tie a mesh sock over each downpipe outlet."],
+ check:"Pour 2 L into each trough. All of it reaches the right tank.",
+ parts:[],
+ partsNote:"Uses the riser and return pipework kit (A07) counted in step 5.",
+ ax:["The downpipe route around the lower tiers is drawn schematically."]},
+{t:"Drip pans under tier 3",ph:"Assembly step 8 · Workplan 7.8",wk:"Week 4",cam:"t3",
+ see:"A lipped pan under each tier 3 cassette position, sloped to the spine, so a leak never falls on the lights and plants of tier 2.",
+ do:["Hang a pan under each tier 3 cassette position.","Slope it toward the spine.","Pipe its drain into that cassette's own downpipe."],
+ check:"Pour 1 L into each pan. All of it reaches that cassette's tank.",
+ parts:["A09b"],
+ ax:["Tier 2 pans come with tier 2 in stage 2."]},
+{t:"Fill line, by garden hose",ph:"Assembly step 9 · Workplan 7.9",wk:"Week 4",cam:"low",
+ see:"For the first pair a garden hose feeds the fill branch: a 24 V solenoid valve, then a float valve inside each cover that closes at 10 in of water.",
+ do:["Bring the hose into the pump gap. (The overhead supply header D09 comes in stage 2.)","Branch to each tank: solenoid valve first, then the float valve inside the cover.","Set each float to close at 10 in of water.","Leave the water shut off until step 17."],
+ check:"Hold a solenoid open by hand. The float valve stops the water below the high switch.",
+ parts:["A11","A12"],
+ ax:["The workplan says a garden hose is enough for the first pair; the hose route is drawn as a guess."]},
+{t:"Drain hose",ph:"Assembly step 10 · Workplan 7.10",wk:"Week 4",cam:"low",
+ see:"The bay drain hose hangs at the bay with its camlock end ready for any tank's bottom drain. Its other end reaches the floor drain.",
+ do:["Hang the bay drain hose with its camlock end at the bay.","Lead its other end to the floor drain and end it above the grate.","The fixed ½ in drain line and aisle ramp (D12, D13) wait for stage 2."],
+ check:"Couple the hose to one tank's bottom drain and open it. The tank empties to the floor drain and nowhere else. Close and cap the drain.",
+ parts:["A22"],
+ ax:["The hose is drawn on the north tank; it moves between tanks."]},
+{t:"Probes and level switches",ph:"Assembly step 11 · Workplan 7.11",wk:"Week 4",cam:"low",
+ see:"A lift-out probe plate on the aisle end of each cover carries the pH, conductivity and PT-1000 temperature probes. Two float switches per tank sit at 4 in and 11 in.",
+ do:["Fit the probe plate on the aisle end of each cover; the probes pass through its cord grips.","Loosen the grips and lift the plate out once. It comes out without tools.","Fit the low switch 4 in above the tank floor and the high switch at 11 in.","Keep the pH probe tip wet from now on; leave the storage cap on until the tank has water.","Route each lead up the nearest post, away from the pump leads."],
+ check:"Lift each float by hand. The right input changes on the controller.",
+ parts:["A20","A15","A16","S04","S03","A14"],
+ ax:["Probe leads are drawn running to the rack-end boxes (enclosure option 1)."]},
+{t:"Bay panel, dosing box and jugs",ph:"Assembly step 12 · Workplan 8.1–8.3",wk:"Weeks 4–5",cam:"panel",
+ see:"The control boxes go up at the dry east end of the rack: main panel with the CLICK PLC, probe box with the Pi and Atlas boards, dosing box with eight EZO pumps, and the mains box. Four stock jugs stand in front of the north tank.",
+ do:["Lay out each box full size on the bench with the real parts before drilling.","Build the main panel from the wiring table: pumps on relay module 1, fill valves on module 2, pump-out valves on module 3, dose permits on module 4, flow sensors on fast inputs X1–X6, leak string on X7, e-stop on X8.","Set each bus address on the bench and write it on the part. Use an M12 connector at each field device.","Mount the boxes where no box, door or connector enters a blind, camera rail or cassette path.","Run each dosing tube to its tank cover, ending above the water. Stand the four jugs in their tray.","Dosing hold: the dosing box breaker stays off and the pumps unplugged until Anuj accepts the per-pump tests in writing."],
+ check:"Each pump runs from its switch in Hand with the controller off, and each dosing pump gives the same weight three times (plain water, supervised).",
+ parts:["C11","C12","C01","C02","C03","C04","C05","C06","P01","C20","S10","S57","S53","C07","C09","C10","Q03","S29","S05","S28","S21","S24","S25","S54","S52","P02","S30","A18","S09","A19","S31","S55","C15","C13"],
+ ax:["Box positions follow enclosure option 1 (rack-end stacks), which the spec recommends; the choice is still open."]},
+{t:"Light bars and fixed frame",ph:"Assembly step 13 · Workplan 6.3, 7.13",wk:"Week 5",cam:"top",
+ see:"Eleven GE Arize Lynk2 bars, 47.3 in long, run across the rack depth on a fixed frame, staggered toward opposite aisles. The bar face hangs 16 in above the channel lids. A PAR sensor sits at canopy height between the cassettes.",
+ do:["Bolt 11 bars to the two frame rails, alternate bars pushed toward opposite aisles.","Hang the frame from the tier above on four threaded rods with turnbuckles.","Set the bar face 16 in above the channel lids at all four corners. Lock the turnbuckles. The frame does not move after this.","Link the bars with 10 jumpers and plug the leader into its relay outlet in the mains box (Facilities wires the box).","Light level is set by 0–10 V dimming only: about 250 µmol/m²/s for lettuce, 300 mint, 400 basil and tulsi."],
+ check:"Nine light readings per cassette: mean 380 µmol/m²/s or more at full power, dimmest at least 70 percent of brightest.",
+ parts:["B01","B02","B03","B05","S17","S11","S16"],
+ ax:["Bar spacing is drawn even, about 3.4 in apart."]},
+{t:"Fans and air sensors",ph:"Assembly step 14 · Workplan 7.14",wk:"Week 5",cam:"top",
+ see:"Two 120 mm Noctua 24 V fans under the frame rail at the middle-aisle edge, blowing toward the south aisle. A T/RH transmitter on the south face, shaded from the bars, and a CO₂ sensor on a post.",
+ do:["Bolt the two fans to their bracket under the light frame rail, at the middle-aisle edge.","Run the fan wires and light leader along the frame rail to the spine, tied every 12 in.","Leave the speed pin unconnected: fans run at full speed in phase 1. Never put 24 V on it.","Fit the T/RH transmitter on the south face of the pair, shaded from the bars. Fit the CO₂ sensor on a post at mid height, out of the fan jet."],
+ check:"Under 2 °C rise from intake to exhaust with the lights at full.",
+ parts:["B06","B07","S12","S23"],
+ ax:["The CO₂ sensor is drawn on the north-west post."]},
+{t:"Build and slide in the cassettes",ph:"Assembly step 15 · Workplan 6.1, 6.2, 7.15",wk:"Weeks 2–5",cam:"t3",
+ see:"Two 1 in T-slot cassettes (36.5 in overall) slide in from their aisles. Each holds four reused NFT channels, 32 in long at a 1:40 slope, draining into a side collector. A Southco rotary latch clicks onto its striker.",
+ do:["Cut the frame from 1 in T-slot: two 30.6 in runners, two 33 in rails, two 28.6 in cross supports (about 15.4 ft per cassette). Square it by the diagonals.","Fit the ¾ in and ⅜ in shims, cut four channels to 32 in, cap the high ends, and drill a ¾ in inlet 2 in from each high end with a collar.","Clamp the channels in slots 1, 3, 5, 7 (8 in mode), fit the collector, latch, handle and seated-switch magnet.","Bolt the striker and hard stop at each slot, then slide each cassette in from its aisle until the seated switch closes.","Check each open outlet sits over a collared inlet hole."],
+ check:"Pull and reseat each cassette 20 times: the pump stops first each time and no drip reaches the tier below. Latch tests: 50 pushes, 50 lb hold, release under 5 lb.",
+ parts:["E01","E02","E05","E06","E01b","E01d","E01c","B11","Q02"],
+ ax:["Channels are drawn 4.6 × 1.6 in, the model's figure; the real channel must be measured. The narrowest stock channel found so far is 3.75 in, against a 3.5 in limit for 4 in mode."]},
+{t:"Blinds and blackout",ph:"Workplan 6.3",wk:"Week 5",cam:"all",
+ see:"Black panels close both bay sides and the roof of tier 3. A light-trap vent and a hand-drawn blackout blind go on each aisle face. The blind is shown pulled down here, and rolled up in later steps.",
+ do:["Fit the fixed black panels on both bay sides and the top band of each aisle face. Tape every edge with foam, leaving a brush-sealed slot for the camera rail.","Fit a light-trap vent in the band on both aisle faces; the frame fans blow through them.","Mount a blind under the vent band on each aisle face with its edges in the post side channels. Fit the cord, clutch and closed switch, wired to a PLC input.","Close all blinds by hand before the shared lights-off time."],
+ check:"Both blinds down with neighbours at full light: under 0.1 µmol/m²/s at the canopy and no light line at any edge.",
+ parts:["B14b","S50","B15","B16","B17"],
+ ax:["Panels are drawn see-through so the build stays visible."]},
+{t:"Camera rail",ph:"Assembly step 16 · Workplan 7.16",wk:"Week 5",cam:"top",
+ see:"A V-slot rail on the spine line carries a 12 MP camera, a PAR sensor and a T/RH sensor down the tier, mapping it every 15 minutes. On rack A it runs 13.3 ft, through every bay.",
+ do:["Hang the rail from the light frame hangers on the spine line, through the brush-sealed slots in the side panels.","Fit the carriage with the camera, PAR sensor and T/RH sensor, looking down.","Fit the home switch at the west end and lay the cables in the drag chain.","Run the active USB cable to the bay computer and join the drive to the bay Modbus line."],
+ check:"Home it and run the tier end to end 20 times: every pair in frame, stops within 0.5 in of its mark, no USB drop, PAR map logged.",
+ parts:["B20","B21","B22","B23","S15"],
+ ax:["The exact rail, drive and camera models are still being confirmed."]},
+{t:"Power, network and 24 hours on water",ph:"Assembly step 17 · Workplan 9.1",wk:"Week 5",cam:"all",
+ see:"The 24 V supply goes in at the dry east end and the lab computer joins the network. Water fills each tank to 10 in and both loops run on plain water for 24 hours.",
+ do:["Mount the 24 V supply (Mean Well DRS-480-24) in the rack supply panel at the dry east end. The electrician checks it first. No battery in phase 1.","Run 12 AWG from the supply to the bay panel, fused at 15 A.","Set up the lab computer, core switch and control cabinet; cable the bay panel.","Open the water and fill one tank at a time to 10 in.","Run 24 hours on water before adding any fertiliser or plants."],
+ check:"Pull the supply's plug for 10 minutes. Pumps stop and valves shut. Restore power: pumps restart one at a time; fill and dosing wait for the heartbeat.",
+ parts:["D01","S41","S42","S43","S44","D19"],
+ ax:["The control cabinet with the lab computer is drawn beside the rack; its place is a Facilities question."]},
+{t:"Calibrate and test everything",ph:"Workplan 9.2–9.3",wk:"Week 5",cam:"all",
+ see:"Lights at full power, both loops flowing at 4 L/min, gold dots marking the nine light readings per cassette, and the tier 3 cart in the south aisle for the pull test.",
+ do:["Set each pump's speed trim until flow reads 4 L/min in 8 in mode (about 1 L/min per open outlet). Check by cup and by a one-minute bucket weigh.","Calibrate pH at 7, then 4, then 10, and conductivity dry, low and high. Both must agree with the handheld meter within 0.2 pH and 0.1 mS/cm.","Work down the test log: flow, film, blocked return, siphon, dye, every PLC safety row, e-stop, power cut, drain, light map, blinds, air, camera rail, latch and handling.","Dosing tests on plain water only: 3 s cap, refused doses, A and B never together, pH up and down 30 min apart.","Weigh a full tier 3 cassette and prove the two-person pull onto the cart."],
+ check:"Every row of the test log has a result, a date and initials. A failed test stops the later orders. Hold pH 5.8 and EC 1.5 for 48 hours.",
+ parts:["F09","F05","F10","F11","I04"],
+ ax:["The tier 3 cart is ordered only after the racks are measured, a 0.84 in beam clash is fixed and Facilities approves tier 3 loading."]},
+{t:"First crop",ph:"Workplan 10.1",wk:"Weeks 6–7",cam:"crop",
+ see:"Sixteen seedlings per cassette, 32 in all, under 16 hours of light. Nutrients go in by hand until Anuj accepts the dosing tests.",
+ do:["Mix stock A and stock B in their drums. Never mix the two concentrates together.","Fill the bay jugs. Dilute pH down 1 to 10 in its jug.","Set the targets for each cassette (test values pH 5.8, EC 1.5 until the plant leads give theirs).","Plant 16 seedlings per cassette and start the light schedule.","Each day for two weeks: look at every channel for a dry strip, check tank level, read the alarms, log room temperature and humidity."],
+ check:"Two cassettes have grown for two weeks with pH within 0.15 and EC within 0.1 of target. That ends stage 1: send results before ordering stage 2.",
+ parts:[],
+ partsNote:"No new parts. Fertiliser and pH down come from the lab's stock; where seedlings come from is not planned yet.",
+ ax:["Plants are drawn as lettuce. Lettuce is dimmed to about 250 µmol/m²/s."]}
+];
+const SPECS=[
+["Rack and bay",[["Racks","Two kept aluminium racks, 18 ft 8 in × 5 ft 8 in × 9 ft"],["Layout","Six layers become three tiers; levelling feet replace casters"],["Tier slides","2 ft 2 in, 4 ft 8 in, 7 ft 2 in (tier 3 ≈85.6 in in the model)"],["Bay width","≈41 in between posts (model); needs ≥38 in for three tanks"],["Bay pan","Lipped 2 in, full footprint, 1 in drain, leak sensor at low point"],["Wet load","About 700 lb of tanks per bay on the bottom rails"],["Rack test","50 lb sideways at 7 ft, no foot moves"]]],
+["Cassette (CY4-E01 rev S.3)",[["Frame","1 in T-slot aluminium, 36.5 in overall; runners 30.6 in, rails 33 in, cross supports 28.6 in"],["Extrusion","About 15.4 ft per cassette"],["Channels","4 reused NFT channels, 32 in long, ≈4.6 × 1.6 in"],["Slope","1:40, 0.8 in fall per channel, from ¾ in and ⅜ in shims"],["Plants","16 at 8 in (holes 4, 12, 20, 28 in from high end); 4 in mode 7 × 8 = 56"],["Latch","Southco R4 push-to-close rotary latch, striker, hard stop"],["Seated switch","Reed switch; pump stops before a cassette moves"]]],
+["Water loop (one per cassette)",[["Tank","Tamco 6308, 15 gal, 24 × 12 × 12 in, works at 10 in (≈12.5 gal)"],["Pump","Laing D5 24 V, flooded; ≈14 L/min at 13 ft; head budget 11 ft at 4 L/min"],["Flow","1 L/min per open outlet: 4 L/min at 8 in, 7 L/min at 4 in"],["Header","7 outlets every 4 in, screw caps, tip ½ in above lid"],["Riser and return","½ in PVC riser; 1½ in downpipe to its own tank"],["Level","Madison M8000 floats at 4 in (low) and 11 in (high)"],["Fill","Solenoid then float valve, closes at 10 in; garden hose for the first pair"],["Drain","¾ in bottom drain, ball valve, camlock hose to floor drain"]]],
+["Light and air (one set per pair)",[["Bars","11 × GE Arize Lynk2, 4 ft (47.3 in), 32 W, 77 µmol/s, 0–10 V"],["Light level","≈401 µmol/m²/s mean at full power; ≈23.1 mol/m²/day at 16 h"],["Height","Fixed frame, bar face 16 in above lids; 12 in plant limit"],["Crop dimming","Lettuce ≈250, mint 300, basil and tulsi 400 µmol/m²/s"],["Fans","2 × Noctua NF-F12 24 V IP67, full speed in phase 1"],["Blackout","Side panels, roof panel, light-trap vents, 2 hand blinds"],["Camera rail","V-slot rail per tier, 12 MP camera, PAR and T/RH on the carriage, every 15 min"]]],
+["Sensing and control",[["Bay PLC","AutomationDirect CLICK PLUS C2-01CPU with C2-14D2, 2 × C0-16ND3, 3 × C0-08TR, C0-04DA-2"],["Tank chemistry","Atlas pH (KIT-101P), EC K 1.0, PT-1000 + EZO-RTD on a Raspberry Pi 4"],["Air","PAR (DFRobot SEN0641), T/RH (L-com SRTH100), CO₂ (Seeed) on RS485 via Moxa MB3170"],["Dosing","4 Atlas EZO-PMP per loop: A, B, pH down, pH up; one permit relay each"],["Network","MQTT, Modbus TCP, lab computer (Karbon 410 class, 16 GB)"],["Tag example","A1.T3.S.ph = 5.9 (bay, tier, face, quantity)"]]],
+["Safety limits held by the PLC",[["Dose size","At most 3 s (about 5 mL)"],["Dose spacing","At least 60 s between doses on one pump"],["Daily cap","28 s (≈49–50 mL) per pump per day"],["Pairs","A and B never together; pH up and down 30 min apart"],["Watchdog","Dosing off within 10 s of a lost heartbeat"],["Dosing hold","Pumps unplugged until Anuj accepts the per-pump tests in writing"],["Crop test values","pH 5.8, EC 1.5 until the plant leads set targets"]]]
+];
+const APPROX=[
+["Bay width 41 in","The design model's figure. The real post gap is measurement 1 of 12; three tanks with covers need about 38 in."],
+["Rack and tier heights","Rack 9 ft and tier 3 slides at 86 in come from the guide and model. Bars hang about 9 ft up; the ceiling is not measured."],
+["Tank slots","The two prototype tanks are drawn in the east slot of each row. The documents do not say which slot."],
+["High end of the channels","Drawn on the east side, with the collector and trough on the west. Which end is high is a site check."],
+["Channel size 4.6 × 1.6 in","Taken from the model. The existing channels must be measured before cutting."],
+["Pipe and hose routes","Risers, downpipes, the garden hose and probe leads are drawn as clean schematic runs."],
+["Control box positions","Drawn as rack-end stacks (enclosure option 1, recommended). Placement is still open."],
+["Lab computer cabinet","Drawn beside the rack. Where it stands is a question for Facilities."],
+["Light bar spacing","Eleven bars drawn evenly about 3.4 in apart, staggered by about 10 in."],
+["Floor drain","Drawn in the middle aisle north of the rack, under where the ramp will go."],
+["Tier 3 cart","Drawn as a scissor table with a strut riser at slide height. The table's lowered height and 59 in lift are assumed in the spec."],
+["Timeline","Weeks come from the workplan's rough schedule; nothing is ordered yet."],
+["Plants","Drawn as lettuce at 8 in spacing. The crop for the first run is not fixed."],
+["Colours","Parts are coloured for clarity, not to match the real finish."]
+];
+</script>
+
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=n=>'$'+n.toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:0});
+const fmt2=n=>'$'+n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const N=STEPS.length;
+$('rail').innerHTML=STEPS.map((s,i)=>`<button type="button" data-i="${i}">${i}. ${esc(s.t)}<span>${esc(s.wk)}</span></button>`).join('');
+let cur=0;
+function render(i){
+  cur=Math.max(0,Math.min(N-1,i));const s=STEPS[cur];
+  $('count').innerHTML=`Step <b>${cur}</b> of ${N-1}`;
+  $('prev').disabled=cur===0;$('next').disabled=cur===N-1;
+  $('next').textContent=cur===N-1?'Done':'Next step →';
+  $('smeta').innerHTML=`<span class="tag ph">${esc(s.ph)}</span><span class="tag wk">${esc(s.wk)}</span>`;
+  $('stitle').textContent=s.t;$('ssee').textContent=s.see;
+  $('sdo').innerHTML=s.do.map(d=>`<li>${esc(d)}</li>`).join('');
+  $('scheck').innerHTML=`<b>Check before moving on:</b> ${esc(s.check)}`;
+  $('sparts').innerHTML=s.parts.length?`<summary>Components for this step <span>· ${s.parts.length}</span></summary><div class="scroll"><table class="ptab"><thead><tr><th>ID</th><th>Component</th><th class="r">Qty</th></tr></thead><tbody>${s.parts.map(id=>{const p=PARTS[id];return `<tr><td class="id">${id}</td><td>${esc(p[0])}<small>${esc(p[1])}</small></td><td class="r">× ${p[2]}</td></tr>`}).join('')}</tbody></table></div>`:`<summary>Components for this step <span>· none</span></summary><p>${esc(s.partsNote||'Nothing to fit: measuring, asking and mock-ups only. Tools: 25 ft tape, 4 ft level, pressure gauge, luggage scale, cardboard.')}</p>`;
+  if(s.parts.length&&s.partsNote)$('sparts').insertAdjacentHTML('beforeend',`<p>${esc(s.partsNote)}</p>`);
+  $('sparts').open=s.parts.length>0&&s.parts.length<=10;
+  $('sapprox').innerHTML=`<summary><span class="ax">≈</span> Approximated in this view <span>· ${s.ax.length}</span></summary><ul>${s.ax.map(a=>`<li>${esc(a)}</li>`).join('')}</ul>`;
+  const n=STEPS[cur+1];
+  $('snext').innerHTML=n?`<small>Next up · step ${cur+1}</small><b>${esc(n.t)}</b><span>${esc(n.see)}</span>`:`<small>After this</small><b>Stage 2: the other four loops of bay A1</b><span>Water zone, drain line and circuits, then tiers 1 and 2. It starts only when the first pair passes its tests.</span>`;
+  document.querySelectorAll('#rail button').forEach((b,j)=>{b.setAttribute('aria-current',j===cur);b.classList.toggle('done',j<cur)});
+  const rb=$('rail').children[cur],rl=$('rail');if(rb)rl.scrollTo({left:rb.offsetLeft-rl.offsetLeft-rl.clientWidth/2+rb.offsetWidth/2,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+  if(location.hash!=='#step-'+cur)history.replaceState(null,'','#step-'+cur);
+  window.dispatchEvent(new CustomEvent('stepchange',{detail:cur}));
+}
+window.SIM={get cur(){return cur}};
+$('prev').addEventListener('click',()=>render(cur-1));
+$('next').addEventListener('click',()=>render(cur+1));
+$('rail').addEventListener('click',e=>{const b=e.target.closest('button');if(b)render(+b.dataset.i)});
+addEventListener('keydown',e=>{if(e.target.matches('input,textarea,select'))return;if(e.key==='ArrowRight')render(cur+1);else if(e.key==='ArrowLeft')render(cur-1)});
+const fromHash=()=>{const m=/^#step-(\d+)$/.exec(location.hash);return m?+m[1]:null};
+addEventListener('hashchange',()=>{const h=fromHash();if(h!==null&&h!==cur)render(h)});
+$('speccols').innerHTML=SPECS.map(([h,rows])=>`<div class="spec"><h3>${esc(h)}</h3><dl>${rows.map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(v).replace(/≈/g,'<span class="ax">≈</span>')}</dd>`).join('')}</dl></div>`).join('');
+$('alist').innerHTML=APPROX.map(([a,b])=>`<li><b><span class="ax">≈</span>${esc(a)}</b>${esc(b)}</li>`).join('');
+const start=d=>render(fromHash()??(d&&Number.isInteger(d.step)?d.step:0));
+window.claude?.hot?.snapshot?.(()=>({step:cur}));
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+{
+const $=i=>document.getElementById(i);
+const stage=$('stage'),labelsEl=$('labels'),msg=$('vmsg');
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let renderer;
+try{renderer=new THREE.WebGLRenderer({antialias:true});}catch(e){msg.textContent='This browser cannot show 3D. The step text still works.';throw e;}
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.outputColorSpace=THREE.SRGBColorSpace;
+stage.appendChild(renderer.domElement);msg.remove();
+const scene=new THREE.Scene();
+const cam=new THREE.PerspectiveCamera(38,1,1,4000);
+const ctl=new OrbitControls(cam,renderer.domElement);ctl.enableDamping=true;ctl.maxPolarAngle=Math.PI*0.55;ctl.minDistance=30;ctl.maxDistance=600;
+scene.add(new THREE.HemisphereLight(0xffffff,0x8a8a86,1.25));
+const sun=new THREE.DirectionalLight(0xffffff,1.6);sun.position.set(120,220,160);scene.add(sun);
+const fill=new THREE.DirectionalLight(0xffffff,.5);fill.position.set(-150,80,-120);scene.add(fill);
+const growLight=new THREE.PointLight(0xfff3dc,0,120,1.4);growLight.position.set(0,100,0);scene.add(growLight);
+
+// floor
+const floorMat=new THREE.MeshStandardMaterial({color:0xdedfdc,roughness:.95});
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(420,300),floorMat);floor.rotation.x=-Math.PI/2;floor.position.set(-30,0,0);scene.add(floor);
+const aisle=(z,w,c)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(260,w),new THREE.MeshStandardMaterial({color:c,roughness:1}));m.rotation.x=-Math.PI/2;m.position.set(-40,.05,z);scene.add(m)};
+aisle(55,40,0xd4d6d2);aisle(-58,46,0xd4d6d2);
+
+// registry
+const items=[],labels=[],flows=[],plants=[];
+const GOLD=new THREE.Color(0xf1be48);
+function reg(o,s,u){o.userData.s=s;o.userData.u=u;items.push(o);scene.add(o);o.traverse(m=>{if(m.isMesh){m.material=m.material.clone();m.userData.base=m.material.color.clone();m.userData.baseE=m.material.emissive?m.material.emissive.clone():null;m.userData.baseEI=m.material.emissiveIntensity}});return o}
+const mat=(c,o={})=>new THREE.MeshStandardMaterial({color:c,roughness:o.r??.55,metalness:o.m??.1,transparent:(o.op??1)<1,opacity:o.op??1,emissive:o.e??0x000000,emissiveIntensity:o.ei??0,side:o.ds?THREE.DoubleSide:THREE.FrontSide,depthWrite:(o.op??1)>=.6});
+function box(s,w,h,d,x,y,z,c,o={},u){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(c,o));m.position.set(x,y,z);if(o.rx)m.rotation.x=o.rx;if(o.rz)m.rotation.z=o.rz;if(o.ry)m.rotation.y=o.ry;return reg(m,s,u)}
+const UP=new THREE.Vector3(0,1,0);
+const at=(m,x,y,z)=>(m.position.set(x,y,z),m);
+function seg(a,b,r,c,o={}){const A=new THREE.Vector3(...a),B=new THREE.Vector3(...b),L=A.distanceTo(B);const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,L,o.n||10),mat(c,o));m.position.copy(A).add(B).multiplyScalar(.5);m.quaternion.setFromUnitVectors(UP,B.clone().sub(A).normalize());return m}
+function pipe(s,pts,r,c,o={},u){const g=new THREE.Group();for(let i=0;i<pts.length-1;i++){g.add(seg(pts[i],pts[i+1],r,c,o));if(i)g.add(at(new THREE.Mesh(new THREE.SphereGeometry(r*1.05,10,8),mat(c,o)),...pts[i]))}return reg(g,s,u)}
+function cyl(s,r,h,x,y,z,c,o={},u){const m=new THREE.Mesh(new THREE.CylinderGeometry(r,o.r2??r,h,o.n||16),mat(c,o));m.position.set(x,y,z);if(o.rx)m.rotation.x=o.rx;if(o.rz)m.rotation.z=o.rz;return reg(m,s,u)}
+function ghost(s,w,h,d,x,y,z,u){const g=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(w,h,d)),new THREE.LineDashedMaterial({color:0x8a8a86,dashSize:1.6,gapSize:1.2}));g.computeLineDistances();g.position.set(x,y,z);g.userData.ghost=1;return reg(g,s,u)}
+function lab(s,text,x,y,z,o={}){const el=document.createElement('div');el.className='lb'+(o.g?' g':'');el.textContent=text;labelsEl.appendChild(el);labels.push({el,s,u:o.u,all:o.all,p:new THREE.Vector3(x,y,z)})}
+
+// ===== dimensions (inches). x along the rack (east +), y up, z across (south +)
+const PX=21.25,PZ=33.25,H=108,T=[26,56,86],P=1.5;
+const ALU=0xa9b3b8,ALUD=0x8d989e,WHITE=0xf2f2ef,PVC=0xf4f4f0,BLK=0x2a2c2e,BLUE=0x2f6fb8,STEEL=0xc5ccd0,PAN=0xb9c6cc;
+// rack frame (kept) + start of bay A2
+for(const x of[PX,-PX,-PX-42.5])for(const z of[PZ,-PZ])box(0,P,H-4,P,x,4+(H-4)/2,z,x<-30?0xc2c8cb:ALU,{m:.5,r:.35});
+for(const z of[PZ,-PZ])for(const y of[3.75,H-.75]){box(0,85,P,P,-21.25,y,z,ALU,{m:.5,r:.35})}
+for(const x of[PX,-PX,-PX-42.5])for(const y of[3.75,H-.75])box(0,P,P,2*PZ,x,y,0,ALU,{m:.5,r:.35});
+lab(0,'Bay A2 (stage 2 onward)',-63,H+8,0,{g:1,u:1});
+// step 0: casters + 5 wire layers + tape + cardboard
+for(const x of[PX,-PX,-PX-42.5])for(const z of[PZ,-PZ]){cyl(0,1.6,1.4,x,1.6,z,BLK,{rx:Math.PI/2},1);box(0,2.2,1,2.2,x,3.3,z,0x55595c,{},1)}
+for(const y of[18,36,54,72,90])box(0,41,.5,66.5,0,y,0,0x9aa2a6,{op:.55,m:.4},1);
+lab(0,'Six layers on casters today',-10,92,34,{u:1});
+box(0,41,.3,.3,0,60,PZ+1.2,0xf1be48,{e:0xf1be48,ei:.4},1);lab(0,'Post gap: measure (≈41 in in the model)',0,62,PZ+2,{u:1});
+box(0,.3,H,.3,PX+1.2,H/2,PZ+1.2,0xf1be48,{e:0xf1be48,ei:.4},1);lab(0,'Rack height, ceiling: measure',PX+2,H+4,PZ+2,{u:1});
+for(const x of[-13,0,13])box(0,11.6,12,24,x,10,22,0xc9a46c,{r:.9},3);
+lab(0,'Cardboard mock-up: three tanks between the posts',0,24,30,{u:1});
+// step 1: feet, slide supports, stairs
+for(const x of[PX,-PX,-PX-42.5])for(const z of[PZ,-PZ]){cyl(1,1.8,.6,x,.3,z,0x55595c);cyl(1,.4,2.6,x,1.9,z,STEEL,{m:.8})}
+for(const y of T)for(const sz of[1,-1])for(const x of[17,-17])box(1,1.2,1,31,x,y-.5,sz*18.6,ALUD,{m:.5,r:.35});
+for(const y of T)for(const sz of[1,-1])box(1,40.5,1,1,0,y-1.5,sz*32.4,ALUD,{m:.5,r:.35});
+lab(1,'Levelling feet (E04) replace casters',PX,6,PZ+3);
+lab(1,'Tier 3 slides at 7 ft 2 in',-10,T[2]+3,PZ);lab(1,'Tier 2 at 4 ft 8 in',-10,T[1]+3,PZ);lab(1,'Tier 1 at 2 ft 2 in',-10,T[0]+3,PZ);
+{const g=new THREE.Group();for(let i=0;i<4;i++){g.add(at(new THREE.Mesh(new THREE.BoxGeometry(24,1.2,9),mat(0x8d989e,{m:.5})),0,9+i*9.5,-i*9))}
+g.add(at(new THREE.Mesh(new THREE.BoxGeometry(24,1.2,40),mat(0x8d989e,{m:.5})),0,47,-45));
+for(const x of[-12,12]){g.add(seg([x,0,6],[x,48,-65],.6,0x6d7579,{m:.5}));g.add(seg([x,48,-65],[x,0,-65],.6,0x6d7579,{m:.5}));g.add(seg([x,48,-25],[x,84,-40],.4,0xc8102e))}
+g.position.set(-80,0,-PZ-14);reg(g,1,2);lab(1,'Rolling stairs, 4 step (F03)',-80,90,-PZ-44,{u:2})}
+// step 2: bay pan
+box(2,40.5,2,66.5,0,5,0,PAN,{op:.95,m:.3});box(2,3,1,3,-18,6.4,-31,0xc8102e);
+pipe(2,[[-18,4,-33.5],[-18,1,-40],[-4,.7,-55],[0,.7,-60]],.7,BLK);
+cyl(2,4,.2,0,.15,-62,0x444a4d,{n:24});
+lab(2,'Bay pan with 2 in lip (A23)',8,8,-34);lab(2,'Leak sensor at the low point (C16)',-18,9,-31);lab(2,'To the floor drain',0,3,-62);
+// step 3: tanks
+const TX=13,TS=22,TN=-12,TY=6;
+const tankS=box(3,12,12,24,TX,TY+6,TS,WHITE,{op:.9});box(3,13,.8,25,TX,TY+12.4,TS,0x3b4146);
+const tankN=box(3,12,12,24,TX,TY+6,TN,WHITE,{op:.9});box(3,13,.8,25,TX,TY+12.4,TN,0x3b4146);
+for(const[z,dz]of[[TS,-12.4],[TN,12.4]])cyl(3,.9,1,TX,TY+1.5,z+dz,BLK,{rx:Math.PI/2});
+for(const[z,dz]of[[TS,12.6],[TN,-12.6]]){box(3,1.2,1.2,1.4,TX+3,TY+1,z+dz,0xc8102e);cyl(3,.8,1.2,TX+3,TY+1,z+dz*1.06,STEEL,{rx:Math.PI/2,m:.7})}
+for(const x of[-13,0])for(const z of[TS,TN])ghost(3,12,12,24,x,TY+6,z);
+lab(3,'A1-T3-S tank, 15 gal (A01)',TX,TY+16,TS+6);lab(3,'A1-T3-N tank (A01)',TX,TY+16,TN-6);lab(3,'Four more tanks: stage 2',-6,TY+16,TS,{g:1});lab(3,'¾ in bottom drain and camlock (A21)',TX+3,TY+3,TS+14);
+// step 4: pumps
+const PY=TY+3;
+for(const[z,bz]of[[7.2,9.8],[2.8,.2]]){
+ pipe(4,[[TX,TY+1.5,bz],[TX,PY,(z+bz)/2]],.45,0x6d7579);
+ cyl(4,1.6,3,TX,PY,z,BLK,{rx:Math.PI/2});cyl(4,1.1,1.2,TX,PY+2,z,0x3d4b55);
+ box(4,.6,.6,1.6,TX+.2,PY+3.6,z,0xc8102e);
+ pipe(4,[[TX,PY+1.5,z],[TX,PY+5,z]],.45,PVC);
+ pipe(4,[[TX,PY+4,z],[TX+3,PY+4,z]],.4,PVC);box(4,1.6,1.6,1.6,TX+3.8,PY+4,z,STEEL,{m:.7});
+}
+lab(4,'Laing D5 24 V pumps in the 10 in gap (A03)',TX,PY+7,5);lab(4,'Pump-out valve on the side branch (A13)',TX+5,PY+4,5);
+// step 5: risers
+const RX=11,HY=91.6;
+const riserS=[[TX,PY+5,7.2],[TX,PY+8,7.2],[RX,PY+8,1.4],[RX,HY,1.4],[RX,HY,5]];
+const riserN=[[TX,PY+5,2.8],[TX,PY+9.5,2.8],[RX,PY+9.5,-1.4],[RX,HY,-1.4],[RX,HY,-5]];
+pipe(5,riserS,.45,PVC);pipe(5,riserN,.45,PVC);
+for(const z of[1.4,-1.4])cyl(5,.9,2.6,RX,78,z,BLUE);
+lab(5,'½ in PVC risers up the spine (A07)',RX,50,0);lab(5,'Flow sensors, arrow up (A10)',RX,80,0);
+// step 6: headers
+const ZO=[3.3,7.3,11.3,15.3,19.3,23.3,27.3],AE=33.6;
+for(const sz of[1,-1]){cyl(6,.5,26.5,RX,HY,sz*18.3,0x9aa2a6,{rx:Math.PI/2,m:.4});
+ ZO.forEach((o,i)=>{const z=sz*(AE-o),open=i%2===0;cyl(6,.25,1.4,RX,HY-1,z,0x9aa2a6);cyl(6,.32,.5,RX,HY-1.8,z,open?BLUE:BLK)})}
+lab(6,'Seven-outlet header, 4 open for 8 in mode (A08)',RX,HY+4,18);
+// step 7: trough + downpipes
+const CX=-19.2;
+box(7,2,2,6,CX,85.2,0,PVC);
+pipe(7,[[CX,84,1.5],[CX,24,1.5],[CX,24,13],[TX-3,24,13],[TX-3,TY+13,13]],.85,0xdedfd9);
+pipe(7,[[CX,84,-1.5],[CX,22,-1.5],[CX,22,-3],[TX-3,22,-3],[TX-3,TY+13,-3]],.85,0xdedfd9);
+cyl(7,1,1.4,TX-3,TY+12.6,13,BLK);cyl(7,1,1.4,TX-3,TY+12.6,-3,BLK);
+lab(7,'Return trough in the spine',CX,89,0);lab(7,'1½ in downpipe to its own tank',CX,45,2);
+// step 8: drip pans
+for(const sz of[1,-1]){box(8,37,.5,30.6,-1,84.4,sz*18.3,0xc9d2d6,{m:.4});box(8,37,1.2,.3,-1,85,sz*33.5,0xc9d2d6,{m:.4})}
+lab(8,'Drip pan under each tier 3 cassette (A09b)',0,83,30);
+// step 9: fill by hose
+pipe(9,[[80,.7,8],[40,.7,8],[26,.7,5],[22,3,5],[18,14,5],[16,TY+15,5]],.55,0x3f7d2e);
+for(const z of[8.6,1.4])box(9,2,2,1.4,15.5,TY+15,z,BLUE);
+pipe(9,[[15.5,TY+15,8.6],[15.5,TY+15,12],[15.5,TY+12.6,12]],.35,PVC);pipe(9,[[15.5,TY+15,1.4],[15.5,TY+15,-1.6],[15.5,TY+12.6,-1.6]],.35,PVC);
+lab(9,'Garden hose for the first pair',50,4,8);lab(9,'Solenoid then float valve (A11, A12)',16,TY+18,5);
+// step 10: drain hose
+pipe(10,[[TX+3,TY+1,TN-13.4],[TX+6,3,TN-18],[10,.8,-40],[2,.8,-55],[0,.8,-60]],.7,0x1d1f21);box(10,1.6,1.6,1.6,TX+3,TY+1,TN-13.6,0xf1be48);
+lab(10,'Bay drain hose with camlock (A22)',14,6,-40);
+// step 11: probes
+for(const[z,ze,post]of[[TS+10,1,PZ],[TN-10,-1,-PZ]]){box(11,7,.5,3,TX,TY+13,z,0x5b646a);
+ cyl(11,.35,5,TX-2,TY+15,z,BLUE);cyl(11,.35,5,TX,TY+15,z,BLK);cyl(11,.25,5,TX+2,TY+15,z,STEEL,{m:.8});
+ pipe(11,[[TX,TY+17.5,z],[PX-1,TY+20,post-ze*1],[PX-1,40,post-ze*1],[PX+3,40,post-ze*6]],.18,BLK);
+ cyl(11,.5,1.3,TX-5.5,TY+4,z-ze*8,0xf1be48);cyl(11,.5,1.3,TX-5.5,TY+11,z-ze*8,0xf1be48)}
+lab(11,'Lift-out probe plate: pH, EC, temperature',TX,TY+20,TS+10);lab(11,'Level switches at 4 in and 11 in (A14)',TX-6,TY+8,TS);
+// step 12: boxes at the east end + jugs
+const EX=PX+5.6;
+box(12,8,20,16,EX,60,12,0xd6dadc);box(12,.3,19,15,EX+4.2,60,12,0xbfe0f0,{op:.45});cyl(12,1.1,1,EX+4.7,67,17,0xc8102e,{rz:Math.PI/2});
+box(12,8,20,16,EX,38,12,0xd6dadc);box(12,8,20,16,EX,60,-8,0xd6dadc);box(12,6,10,12,EX-1,80,2,0xb8bdc0);
+pipe(12,[[EX-4,34,14],[PX-2,30,14],[TX+2,TY+15,16]],.2,0x3f9a4a);pipe(12,[[EX-4,34,10],[PX-2,28,6],[TX+2,TY+15,-8]],.2,0x2f6fb8);
+box(12,30,1,8,-1,TY+.5,-29,0x6b625b);
+[[-11,0x3f9a4a,10,6],[-4,0x2f6fb8,10,6],[4,0xc0392b,8,5],[10,0x7a4fd0,8,5]].forEach(([x,c,h,w])=>box(12,w,h,w,x,TY+1+h/2,-29,c,{op:.9}));
+box(12,4,.6,4,-10,.3,-38,0xc8102e);
+lab(12,'Main bay panel: CLICK PLC, relays, HOA switches',EX,72,14);lab(12,'Dosing box: 8 Atlas EZO-PMP (unplugged until tests pass)',EX,30,14);lab(12,'Probe box: Pi 4 and Atlas boards',EX,72,-8);lab(12,'Mains box (Facilities wires it)',EX,87,2);lab(12,'Stock jugs: A, B, pH down, pH up',0,TY+14,-30);
+// step 13: lights
+const LID=89.3,BY=LID+16+.45;const bars=[];
+for(const z of[14,-14])box(13,40,.8,1,0,BY+1.1,z,0x6d7579,{m:.5});
+for(const x of[-18,18])for(const z of[14,-14]){cyl(13,.18,H-1.5-BY-1.5,x,(BY+1.5+H-1.5)/2,z,STEEL,{m:.8});cyl(13,.4,1,x,BY+1.8,z,STEEL,{m:.8})}
+for(let i=0;i<11;i++){const x=-17+i*3.4,z=(i%2?1:-1)*10.35;box(13,1.6,.9,47.3,x,BY,z,0x3a3f43,{m:.4});bars.push(box(13,1.2,.15,46,x,BY-.5,z,0xf5f2e6,{e:0xfff3d6,ei:0}))}
+cyl(13,1,.5,0,LID+3,0,BLK);
+lab(13,'11 × GE Arize Lynk2 bars, 16 in above lids (B01)',0,BY+5,20);lab(13,'PAR sensor at canopy (S11)',0,LID+5,0);
+// step 14: fans + air sensors
+for(const x of[-4,4]){box(14,4.7,4.7,1,x,BY-3.4,-30.5,BLK);cyl(14,2,1.1,x,BY-3.4,-30.5,0x55595c,{rx:Math.PI/2})}
+box(14,2,3,1,-15,96,33.9,0xeeeeea);box(14,2.4,3,1.2,-PX,56,-PZ+2,0x9aa2a6);
+lab(14,'Two 120 mm 24 V fans, blowing south (B06)',0,BY-7,-31);lab(14,'T/RH on the south face (S12)',-15,99,34);lab(14,'CO₂ on the post (S23)',-PX,60,-PZ+2);
+// step 15: cassettes
+const chZ=[3.3,11.3,19.3,27.3];
+for(const sz of[1,-1]){const g=new THREE.Group();const zc=sz*18.3;
+ const am=mat(ALU,{m:.6,r:.3});
+ for(const x of[17,-17])g.add(at(new THREE.Mesh(new THREE.BoxGeometry(1,1,30.6),am),x,86.5,zc));
+ for(const z of[3.5,33.1])g.add(at(new THREE.Mesh(new THREE.BoxGeometry(33,1,1),am),0,86.5,sz*z));
+ for(const x of[7.7,-6.7])g.add(at(new THREE.Mesh(new THREE.BoxGeometry(1,1,28.6),am),x,87.3,zc));
+ for(const o of chZ){const z=sz*(AE-o);const c=new THREE.Mesh(new THREE.BoxGeometry(32,1.6,4.6),mat(0xf6f6f2,{r:.7}));c.position.set(-2.1,88.5,z);c.rotation.z=Math.atan(.8/32);g.add(c);
+  for(const d of[4,12,20,28]){const h=new THREE.Mesh(new THREE.CylinderGeometry(.8,.8,.1,12),mat(0x222426));h.position.set(13.9-d,89.35+(13.9-d-(-2.1))*.025,z);g.add(h)}
+  const col=new THREE.Mesh(new THREE.CylinderGeometry(.6,.6,.8,12),mat(0x9aa2a6));col.position.set(11.9,89.8,z);g.add(col)}
+ const cl=new THREE.Mesh(new THREE.BoxGeometry(1.6,2,32.5),mat(PVC));cl.position.set(-19.2,87.4,zc);g.add(cl);
+ const hd=new THREE.Mesh(new THREE.BoxGeometry(4,1,.6),mat(STEEL,{m:.8}));hd.position.set(0,86.6,sz*34.2);g.add(hd);
+ const lt=new THREE.Mesh(new THREE.BoxGeometry(2,.8,1.2),mat(0x55595c,{m:.6}));lt.position.set(0,85.6,sz*33);g.add(lt);
+ const pb=new THREE.Mesh(new THREE.CylinderGeometry(.5,.5,.6,12),mat(0x226a40));pb.rotation.x=Math.PI/2;pb.position.set(19.5,86,sz*34);g.add(pb);
+ reg(g,15)}
+lab(15,'Cassette A1-T3-S: 4 channels at 1:40 (E01)',0,93,30);lab(15,'Cassette A1-T3-N',0,93,-30);lab(15,'Collector to the spine trough',-19,90,18);lab(15,'Rotary latch and handle',0,84,35);
+// step 16: blackout
+for(const x of[PX+1,-PX-1])box(16,.25,22,68,x,96,0,0x1d1f21,{op:.35,ds:1});
+box(16,43,.25,68,0,H+.4,0,0x1d1f21,{op:.22,ds:1});
+for(const sz of[1,-1]){box(16,40,3.5,.8,0,103.5,sz*(PZ+1.4),0x2a2c2e,{op:.85});cyl(16,.75,40,0,100.8,sz*(PZ+1.4),0xd5d7d4,{rz:Math.PI/2});box(16,39,11,.15,0,95,sz*(PZ+1.6),0x101214,{op:.7,ds:1},17)}
+lab(16,'Hand blind pulled down (B14b)',0,92,PZ+3);lab(16,'Light-trap vent band (B16)',0,106,PZ+3);lab(16,'Black side panels (B15)',PX+1,90,-20);
+// step 17: camera rail
+box(17,113,1.6,.8,-33,103.2,0,0x7c868b,{m:.6});
+const carriage=new THREE.Group();{const b=new THREE.Mesh(new THREE.BoxGeometry(4.5,1,4),mat(0x3a3f43));b.position.y=-1.3;carriage.add(b);const c=new THREE.Mesh(new THREE.CylinderGeometry(.9,.9,1.4,14),mat(BLK));c.position.set(-1,-2.4,0);carriage.add(c);const p=new THREE.Mesh(new THREE.CylinderGeometry(.6,.6,.5,12),mat(0xeeeeea));p.position.set(1.4,-2,0);carriage.add(p)}
+carriage.position.set(0,103.2,0);reg(carriage,17);box(17,1.2,1.2,1.2,-88,101.5,0,0xc8102e);
+lab(17,'Camera rail on the spine line, 13.3 ft on rack A (B20)',-50,107,0);lab(17,'Carriage: 12 MP camera, PAR, T/RH',0,98,0);
+// step 18: power, cabinet, water
+box(18,6,8,10,EX-1,92,-8,0x8a5a08,{op:.95});lab(18,'24 V supply, DRS-480-24 (D01)',EX,98,-8);
+box(18,8,16,16,62,40,-8,0xd6dadc);cyl(18,.5,32,62,16,-8,0x6d7579);box(18,16,.8,12,62,.4,-8,0x6d7579);
+pipe(18,[[EX+4,56,4],[EX+4,40,-6],[58,40,-6]],.2,0x2f6fb8);lab(18,'Control cabinet: lab computer and core switch',62,52,-8);
+const water=[];for(const z of[TS,TN]){const w=box(18,11.4,10,23.4,TX,TY+5.2,z,0x5aa6d6,{op:.45});w.userData.nohl=1;water.push(w)}
+lab(18,'Tanks filled to 10 in: 24 hours on water',TX,TY+18,TN-2);
+// step 19: test markers + cart + meter
+for(const sz of[1,-1])for(const a of[-12,0,12])for(const b of[7,18.3,29.6])cyl(19,.7,.2,a,LID+1.2,sz*b,0xf1be48,{e:0xf1be48,ei:.8},20);
+{const g=new THREE.Group();const m=mat(0x6d7579,{m:.5});const add=(w,h,d,x,y,z,mm=m)=>{const k=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mm);k.position.set(x,y,z);g.add(k)};
+ add(34,4,22,0,4,0);add(34,2,22,0,58,0);for(const x of[-14,14])for(const z of[-9,9])add(1.6,26,1.6,x,72,z,mat(0x9aa2a6,{m:.5}));
+ for(const z of[-6,6])add(36,1,1.4,0,85.6,z,mat(ALU,{m:.6}));g.add(seg([-14,6,-10],[14,56,-10],.8,0x6d7579,{m:.5}));g.add(seg([14,6,-10],[-14,56,-10],.8,0x6d7579,{m:.5}));g.add(seg([-14,6,10],[14,56,10],.8,0x6d7579,{m:.5}));g.add(seg([14,6,10],[-14,56,10],.8,0x6d7579,{m:.5}));
+ g.rotation.y=Math.PI/2;g.position.set(0,0,PZ+26);reg(g,19,20)}
+lab(19,'Tier 3 cart (F10) at slide height for the pull test',0,90,PZ+28);lab(19,'Nine light readings per cassette',-12,LID+4,7);
+// flows
+const flowM=new THREE.MeshBasicMaterial({color:0x2f8fe0});
+function flowPath(sz){const R=sz>0?riserS:riserN;const z0=sz*(AE-27.3);const zs=chZ.map(o=>sz*(AE-o));
+ const pts=[[TX,TY+2,sz>0?TS-8:TN+8],...R,[RX,HY,z0],[RX,HY-1.8,z0],[11.9,89.6,z0],[-18,88.7,z0],[CX,87,sz*3],[CX,84,sz*1.5],[CX,24-(sz<0?2:0),sz*1.5],[TX-3,24-(sz<0?2:0),sz>0?13:-3],[TX-3,TY+10,sz>0?13:-3]];
+ const v=pts.map(p=>new THREE.Vector3(...p));const L=[0];for(let i=1;i<v.length;i++)L.push(L[i-1]+v[i].distanceTo(v[i-1]));
+ const dots=[];for(let k=0;k<46;k++){const m=new THREE.Mesh(new THREE.SphereGeometry(.55,8,6),flowM);m.visible=false;scene.add(m);dots.push(m)}
+ flows.push({v,L,dots,len:L[L.length-1]})}
+flowPath(1);flowPath(-1);
+// channel film (water in channels)
+for(const sz of[1,-1])for(const o of chZ){const z=sz*(AE-o);box(18,31.5,.25,3.6,-2.1,89.45,z,0x5aa6d6,{op:.55,rz:Math.atan(.8/32)}).userData.nohl=1;}
+// plants
+for(const sz of[1,-1])for(const o of chZ)for(const d of[4,12,20,28]){const g=new THREE.Group();const x=13.9-d,z=sz*(AE-o);
+ const lm=mat(0x5fa83a,{r:.8}),lm2=mat(0x7cc24e,{r:.8});
+ for(let k=0;k<7;k++){const a=k/7*Math.PI*2;const l=new THREE.Mesh(new THREE.SphereGeometry(1.6,10,8),k%2?lm:lm2);l.scale.set(1.3,.55,.8);l.position.set(Math.cos(a)*1.4,.8+(k%3)*.25,Math.sin(a)*1.4);l.rotation.y=-a;g.add(l)}
+ const c=new THREE.Mesh(new THREE.SphereGeometry(1.2,10,8),lm2);c.position.y=1.4;g.add(c);
+ g.position.set(x,89.6+(x+2.1)*.025,z);g.userData.nohl=1;reg(g,20);plants.push(g)}
+lab(20,'16 seedlings per cassette, 32 in all',0,LID+9,24);lab(20,'Lights at about 250 µmol/m²/s for lettuce, 16 h',0,BY+4,-24);
+
+// ===== camera presets
+const V={all:[[150,120,170],[-4,52,0]],low:[[78,46,96],[6,10,-4]],gap:[[72,58,28],[12,9,5]],spine:[[92,70,70],[0,50,0]],t3:[[58,128,92],[0,88,0]],top:[[64,140,96],[0,98,0]],crop:[[62,96,104],[0,92,4]],panel:[[165,95,110],[12,48,0]],south:[[0,60,190],[-4,54,0]],side:[[200,70,0],[0,54,0]]};
+let tw=null;
+function go(k){const[p,t]=V[k];if(reduce){cam.position.set(...p);ctl.target.set(...t);return}tw={p0:cam.position.clone(),t0:ctl.target.clone(),p1:new THREE.Vector3(...p),t1:new THREE.Vector3(...t),k:0}}
+cam.position.set(...V.all[0]);ctl.target.set(...V.all[1]);
+
+let growT=0,showLabels=true;
+function apply(c){
+ for(const o of items){const s=o.userData.s,u=o.userData.u;const vis=s<=c&&(u==null||c<u);o.visible=vis;
+  if(!vis||o.userData.ghost)continue;const hl=s===c&&c>0&&!o.userData.nohl;
+  o.traverse(m=>{if(!m.isMesh)return;const mm=m.material;if(hl){mm.color.copy(m.userData.base).lerp(GOLD,.6);if(mm.emissive){mm.emissive.copy(GOLD);mm.emissiveIntensity=.35}}else{mm.color.copy(m.userData.base);if(mm.emissive){mm.emissive.copy(m.userData.baseE);mm.emissiveIntensity=m.userData.baseEI}}})}
+ const on=c>=19;for(const b of bars){b.material.emissiveIntensity=on?1.6:0;if(!on&&c!==13)b.material.color.copy(b.userData.base)}growLight.intensity=on?2600:0;
+ for(const l of labels){l.on=showLabels&&(l.s===c||(l.u&&l.s<=c&&c<l.u&&l.s===c))}
+ growT=c===20?0:1;
+ for(const f of flows)for(const d of f.dots)d.visible=c>=18;
+}
+addEventListener('stepchange',e=>{apply(e.detail);go(STEPS[e.detail].cam)});
+apply(window.SIM.cur);go(STEPS[window.SIM.cur].cam);
+const setP=(id,v)=>$(id).setAttribute('aria-pressed',v);
+$('vFocus').onclick=()=>go(STEPS[window.SIM.cur].cam);$('vAll').onclick=()=>go('all');
+$('vLab').onclick=()=>{showLabels=!showLabels;setP('vLab',showLabels);apply(window.SIM.cur)};
+
+
+// theme-aware background
+function bg(){const c=getComputedStyle($('viewer')).backgroundColor;scene.background=new THREE.Color(c);const dark=new THREE.Color(c).getHSL({}).l<.3;floorMat.color.set(dark?0x2a2b2a:0xdedfdc)}
+bg();new MutationObserver(bg).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});matchMedia('(prefers-color-scheme: dark)').addEventListener('change',bg);
+
+const vp=new THREE.Vector3();
+function size(){const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
+const ro=new ResizeObserver(size);ro.observe(stage);size();
+const clock=new THREE.Clock();let ft=0;
+renderer.setAnimationLoop(()=>{const dt=Math.min(clock.getDelta(),.05);
+ if(tw){tw.k=Math.min(1,tw.k+dt/0.9);const e=tw.k<.5?2*tw.k*tw.k:1-(-2*tw.k+2)**2/2;cam.position.lerpVectors(tw.p0,tw.p1,e);ctl.target.lerpVectors(tw.t0,tw.t1,e);if(tw.k>=1)tw=null}
+ ctl.update();
+ const c=window.SIM.cur;
+ if(c>=18&&!reduce){ft+=dt*14;for(const f of flows){f.dots.forEach((d,i)=>{let s=(ft+i*f.len/f.dots.length)%f.len;let j=1;while(j<f.L.length-1&&f.L[j]<s)j++;const a=f.v[j-1],b=f.v[j],t=(s-f.L[j-1])/((f.L[j]-f.L[j-1])||1);d.position.lerpVectors(a,b,Math.min(1,t))})}}
+ else if(c>=18&&reduce){for(const f of flows)f.dots.forEach((d,i)=>{const s=i*f.len/f.dots.length;let j=1;while(j<f.L.length-1&&f.L[j]<s)j++;d.position.lerpVectors(f.v[j-1],f.v[j],(s-f.L[j-1])/((f.L[j]-f.L[j-1])||1))})}
+ if(c===20){growT=reduce?1:Math.min(1,growT+dt/3.5);const sc=.25+.75*growT;for(const p of plants)p.scale.setScalar(sc)}else for(const p of plants)p.scale.setScalar(1);
+ if(c===17&&!reduce)carriage.position.x=-40+Math.sin(clock.elapsedTime*.5)*38;else carriage.position.x=0;
+ renderer.render(scene,cam);
+ const w=stage.clientWidth,h=stage.clientHeight;
+ for(const l of labels){if(!l.on){l.el.style.display='none';continue}vp.copy(l.p).project(cam);if(vp.z>1){l.el.style.display='none';continue}l.el.style.display='block';l.el.style.transform=`translate(${(vp.x*.5+.5)*w}px,${(-vp.y*.5+.5)*h}px) translate(-50%,-100%)`}
+});
+}
+</script>
+</body>
+</html>
