@@ -1,16 +1,10 @@
-<div align="center">
+# Cy4CEA Prototype Build Simulator
 
-<img src="docs/banner.svg" alt="Cy4CEA prototype build simulator: seedlings in NFT channels under purple grow lights" width="100%"/>
+**An interactive 3D, 21-step plan for building the first hydroponic NFT prototype in Iowa State's Cy4CEA grow lab, from site measurements to first crop.**
 
-**An interactive 3D, step-by-step plan for building the first hydroponic NFT prototype in Iowa State's Cy4CEA grow lab**
+`three.js` `single HTML file` `GitHub Pages`
 
-[![Open the simulator](https://img.shields.io/badge/▶%20Open%20the%20simulator-a21caf?style=for-the-badge)](https://theadarshbalaji.github.io/cy4cea-prototype-build/)
-
-![three.js](https://img.shields.io/badge/three.js-0.160-7e22ce?style=flat-square&logo=threedotjs)
-![Single file](https://img.shields.io/badge/single%20HTML%20file-no%20build%20step-16a34a?style=flat-square)
-![GitHub Pages](https://img.shields.io/badge/hosted%20on-GitHub%20Pages-a21caf?style=flat-square&logo=github)
-
-</div>
+**[▶ Open the simulator](https://theadarshbalaji.github.io/cy4cea-prototype-build/)** · Built at the Translational AI Center (TrAC), Iowa State University
 
 <img src="docs/step0_measure.jpg" alt="Step 0 of the simulator: the bare rack with measurement labels" width="100%"/>
 
