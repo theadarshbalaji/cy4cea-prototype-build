@@ -1,14 +1,14 @@
 <div align="center">
 
-# 🌱 Cy4CEA prototype build simulator
+<img src="docs/banner.svg" alt="Cy4CEA prototype build simulator: seedlings in NFT channels under purple grow lights" width="100%"/>
 
 **An interactive 3D, step-by-step plan for building the first hydroponic NFT prototype in Iowa State's Cy4CEA grow lab**
 
-[![Open the simulator](https://img.shields.io/badge/▶%20Open%20the%20simulator-c8102e?style=for-the-badge)](https://theadarshbalaji.github.io/cy4cea-prototype-build/)
+[![Open the simulator](https://img.shields.io/badge/▶%20Open%20the%20simulator-a21caf?style=for-the-badge)](https://theadarshbalaji.github.io/cy4cea-prototype-build/)
 
-![three.js](https://img.shields.io/badge/three.js-0.160-000000?style=flat-square&logo=threedotjs)
-![Single file](https://img.shields.io/badge/single%20HTML%20file-no%20build%20step-f1be48?style=flat-square)
-![GitHub Pages](https://img.shields.io/badge/hosted%20on-GitHub%20Pages-222?style=flat-square&logo=github)
+![three.js](https://img.shields.io/badge/three.js-0.160-7e22ce?style=flat-square&logo=threedotjs)
+![Single file](https://img.shields.io/badge/single%20HTML%20file-no%20build%20step-16a34a?style=flat-square)
+![GitHub Pages](https://img.shields.io/badge/hosted%20on-GitHub%20Pages-a21caf?style=flat-square&logo=github)
 
 </div>
 
