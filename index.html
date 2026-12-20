@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Cy4CEA prototype build simulator</title>
-<meta name="claude:search" content="An interactive, step-by-step 3D simulation of building the first prototype pair of hydroponic NFT cassettes for a grow lab. Step forward and back to see the rack, tanks, pumps, pipes, sensors, lights, blinds, camera rail and plants appear, with each step's tasks, checks, components and specs. Styled like a university research lab website in red and gold on white.">
+<meta name="description" content="An interactive, step-by-step 3D simulation of building the first prototype pair of hydroponic NFT cassettes for a grow lab. Step forward and back to see the rack, tanks, pumps, pipes, sensors, lights, blinds, camera rail and plants appear, with each step's tasks, checks, components and specs. Styled like a university research lab website in red and gold on white.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700;800&display=swap">
 <style>
@@ -485,8 +485,7 @@ addEventListener('hashchange',()=>{const h=fromHash();if(h!==null&&h!==cur)rende
 $('speccols').innerHTML=SPECS.map(([h,rows])=>`<div class="spec"><h3>${esc(h)}</h3><dl>${rows.map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(v).replace(/≈/g,'<span class="ax">≈</span>')}</dd>`).join('')}</dl></div>`).join('');
 $('alist').innerHTML=APPROX.map(([a,b])=>`<li><b><span class="ax">≈</span>${esc(a)}</b>${esc(b)}</li>`).join('');
 const start=d=>render(fromHash()??(d&&Number.isInteger(d.step)?d.step:0));
-window.claude?.hot?.snapshot?.(()=>({step:cur}));
-window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+start({});
 }
 </script>
 
