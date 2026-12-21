@@ -10,13 +10,13 @@
 
 ## What it is
 
-The build of the first prototype pair (two NFT cassettes at tier 3 of bay A1) is laid out as **21 steps, from site measurements to the first crop**. Each step adds its parts to a 3D model of the rack and lists:
+The build of the first prototype pair (two NFT cassettes at tier 3 of bay A1) is laid out as 21 steps, from site measurements to the first crop. Each step adds its parts to a 3D model of the rack and lists:
 
-- **Do this:** the tasks for that step
-- **Check before moving on:** the acceptance test that has to pass before going further
-- **Components** and **specs** used in that step, with the workplan section and target week
+- the tasks for that step (*Do this*)
+- the acceptance test that has to pass before going further (*Check before moving on*)
+- the components and specs it uses, with the workplan section and target week
 
-Step back and forth with the buttons or the **← / →** keys, drag to rotate the model, and switch between *Focus this step* and *Whole bay*. Colours show what was just added, what was built earlier, and what comes later.
+Step back and forth with the buttons or the ← / → keys, drag to rotate the model, and switch between *Focus this step* and *Whole bay*. Colours show what was just added, what was built earlier, and what comes later.
 
 <img src="docs/step20_first_crop.jpg" alt="Final step: the completed cassette pair with seedlings under lights" width="100%"/>
 
